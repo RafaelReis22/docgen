@@ -127,6 +127,9 @@ class GithubAutomationTest {
         String pom = Files.readString(REPO.resolve("pom.xml"));
         assertTrue(pom.contains("<artifactId>jacoco-maven-plugin</artifactId>"));
         assertTrue(pom.contains("<goal>prepare-agent</goal>") && pom.contains("<goal>report</goal>"));
+        // Measured on CI at commit a58b31a: cli 90.7%, core 90.6%, infra 88.3% line coverage.
+        assertTrue(pom.contains("<goal>check</goal>") && pom.contains("<minimum>0.80</minimum>"),
+                "build must fail when a module drops below 80% line coverage");
 
         assertTrue(allWorkflowSteps(CI).stream().anyMatch(s -> {
             String run = String.valueOf(s.get("run"));
