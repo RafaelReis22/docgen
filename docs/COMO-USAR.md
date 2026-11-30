@@ -1,6 +1,6 @@
 # Como usar o DocGen em um projeto
 
-Guia rápido em português para gerar a documentação de qualquer API Java/Spring (ex.: um projeto `carro`).
+Guia rápido em português para gerar a documentação de qualquer API Java/Spring.
 Tudo é feito no **Terminal** (Mac: `Cmd + Espaço` → "Terminal").
 
 ---
@@ -33,11 +33,22 @@ O programa fica em `~/docgen/docgen-cli/target/docgen.jar`.
 
 ```bash
 cd ~/docgen
-java -jar docgen-cli/target/docgen.jar generate --no-ai --source /caminho/do/carro
+java -jar docgen-cli/target/docgen.jar generate --no-ai --source <PASTA-DO-PROJETO>
 ```
 
-> Dica: digite o comando até `--source ` (com espaço) e **arraste a pasta do projeto do Finder para o
-> Terminal** — o caminho aparece sozinho. Depois aperte Enter.
+**Troque `<PASTA-DO-PROJETO>` pelo caminho da pasta do projeto que você quer documentar** (qualquer
+projeto, seu ou de outra pessoa). Exemplos:
+
+```bash
+java -jar docgen-cli/target/docgen.jar generate --no-ai --source ~/Documents/api-loja
+java -jar docgen-cli/target/docgen.jar generate --no-ai --source ~/Downloads/projeto-do-cliente
+```
+
+> **Não sabe o caminho?** Digite o comando até `--source ` (com espaço no final) e **arraste a pasta do
+> projeto do Finder para dentro do Terminal** — o caminho aparece sozinho. Depois aperte Enter.
+>
+> Se o caminho tiver espaços, ele precisa estar entre aspas: `--source "/Users/voce/Meus Projetos/api"`
+> (arrastando a pasta, o Terminal já resolve isso).
 
 ## 4. Ver o resultado
 
@@ -64,7 +75,7 @@ export DOCGEN_LLM_MODEL=llama3.1
 export DOCGEN_LLM_BASE_URL=http://localhost:11434/v1
 
 cd ~/docgen
-java -jar docgen-cli/target/docgen.jar generate --language Portuguese --source /caminho/do/carro
+java -jar docgen-cli/target/docgen.jar generate --language Portuguese --source <PASTA-DO-PROJETO>
 ```
 
 Com OpenAI em vez de Ollama: `export DOCGEN_LLM_MODEL=gpt-4o-mini` e `export DOCGEN_LLM_API_KEY=sua-chave`
@@ -72,11 +83,12 @@ Com OpenAI em vez de Ollama: `export DOCGEN_LLM_MODEL=gpt-4o-mini` e `export DOC
 
 ## Opcional: regras de negócio
 
-Crie no projeto o arquivo `docgen/business-rules.md`, uma regra por linha:
+Crie dentro da pasta do projeto o arquivo `docgen/business-rules.md`, uma regra por linha. Exemplo
+(troque pelas regras do seu sistema):
 
 ```markdown
-- Um carro só pode ser alugado se estiver disponível.
-- A placa deve ser única.
+- Um pedido só pode ser cancelado antes de ser enviado.
+- O e-mail do cliente deve ser único.
 ```
 
 O DocGen inclui essas regras na documentação (e também detecta sozinho as que estão no código, tipo
@@ -123,5 +135,5 @@ java -jar docgen-cli/target/docgen.jar --help
 | `--output <pasta>` | Onde salvar (padrão: `<projeto>/docs/generated`) |
 | `--no-ai` | Gera sem IA |
 | `--language Portuguese` | Idioma dos textos da IA |
-| `--project-name Carro` | Nome que aparece nos títulos |
+| `--project-name "Nome"` | Nome que aparece nos títulos (padrão: nome da pasta) |
 | `--max-llm-calls 40` | Limite de chamadas pagas à IA por execução |
