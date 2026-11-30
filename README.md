@@ -64,7 +64,7 @@ jobs:
   docs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: RafaelReis22/docgen/.github/actions/docgen@main
         with:
           source: .
@@ -129,3 +129,7 @@ Notable choices:
 - `@JsonProperty`/`@JsonIgnore` are not applied to schemas yet.
 - Error responses from `@ExceptionHandler` are not yet part of the OpenAPI document.
 - Duplicate simple class names across packages resolve to the first one found.
+
+## License
+
+[MIT](LICENSE) © 2026 Rafael Dos Reis
