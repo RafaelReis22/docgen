@@ -26,3 +26,17 @@ jobs:
 
       - name: Build and test
         run: mvn -B verify
+
+      - name: Publish line coverage
+        if: always()
+        run: |
+          {
+            echo "### Line coverage (JaCoCo)"
+            echo "| Module | Covered lines | Total lines | Coverage |"
+            echo "|---|---|---|---|"
+            for csv in */target/site/jacoco/jacoco.csv; do
+              [ -f "$csv" ] || continue
+              awk -F, -v module="${csv%%/*}" 'NR > 1 { covered += $9; total += $8 + $9 }
+                END { printf "| %s | %d | %d | %.1f%% |\n", module, covered, total, total ? 100 * covered / total : 0 }' "$csv"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"

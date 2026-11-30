@@ -7,8 +7,21 @@ updates:
       - /.github/actions/docgen
     schedule:
       interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
+    ignore:
+      # Major versions can change inputs/behaviour; upgrade them deliberately.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: maven
     directory: /
     schedule:
       interval: weekly
+    groups:
+      maven:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
