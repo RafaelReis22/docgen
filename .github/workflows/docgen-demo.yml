@@ -1,0 +1,33 @@
+name: DocGen demo
+
+# Regenerates the example project's documentation and opens a PR when its code changes.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "examples/sample-api/**"
+      - "!examples/sample-api/docs/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: docgen-demo
+  cancel-in-progress: false
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate documentation
+        uses: ./.github/actions/docgen
+        with:
+          source: examples/sample-api
+          output: examples/sample-api/docs/generated
+          llm-model: ${{ vars.DOCGEN_LLM_MODEL }}
+          llm-base-url: ${{ vars.DOCGEN_LLM_BASE_URL }}
+          llm-api-key: ${{ secrets.DOCGEN_LLM_API_KEY }}
