@@ -40,7 +40,10 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.HexFormat;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -106,7 +109,7 @@ public final class JavacSourceParser implements CodeParserPort {
         } catch (IOException e) {
             throw new UncheckedIOException("Failed to parse sources under " + root, e);
         }
-        return new ProjectModel(projectName, collector.units, collector.endpoints, collector.rules);
+        return collector.toModel(projectName);
     }
 
     /** Production {@code .java} files, sorted for deterministic output. Skips build output and {@code src/test}. */
@@ -155,6 +158,8 @@ public final class JavacSourceParser implements CodeParserPort {
         private final List<CodeUnit> units = new ArrayList<>();
         private final List<Endpoint> endpoints = new ArrayList<>();
         private final List<BusinessRule> rules = new ArrayList<>();
+        /** Identity-based: two parameters with equal values in different handlers are distinct. */
+        private final Set<ParameterInfo> unresolvedHandlerParameters = Collections.newSetFromMap(new IdentityHashMap<>());
 
         Collector(Path root) {
             this.root = root;
@@ -261,7 +266,7 @@ public final class JavacSourceParser implements CodeParserPort {
             }
         }
 
-        private static ParameterInfo parameter(VariableTree parameter, boolean httpHandler) {
+        private ParameterInfo parameter(VariableTree parameter, boolean httpHandler) {
             String name = parameter.getName().toString();
             TypeName type = TypeName.parse(parameter.getType().toString());
             ModifiersTree modifiers = parameter.getModifiers();
@@ -275,6 +280,7 @@ public final class JavacSourceParser implements CodeParserPort {
                     }
                     case "RequestParam", "RequestHeader" -> {
                         boolean required = !attributes.containsKey("defaultValue")
+                                && !"Optional".equals(type.simpleName())
                                 && !"false".equals(Annotations.first(annotation, "required").orElse("true"));
                         ParamSource source = "RequestParam".equals(Annotations.simpleName(annotation))
                                 ? ParamSource.QUERY : ParamSource.HEADER;
@@ -291,7 +297,44 @@ public final class JavacSourceParser implements CodeParserPort {
             // Spring binds un-annotated simple types as optional request parameters.
             ParamSource source = httpHandler && SCALAR_TYPES.contains(type.simpleName()) && !type.array()
                     ? ParamSource.QUERY : ParamSource.OTHER;
-            return new ParameterInfo(name, type, source, name, false, constraints);
+            ParameterInfo info = new ParameterInfo(name, type, source, name, false, constraints);
+            if (httpHandler && source == ParamSource.OTHER) {
+                // May still be a project enum, which Spring binds like a scalar; resolved once all files are read.
+                unresolvedHandlerParameters.add(info);
+            }
+            return info;
+        }
+
+        ProjectModel toModel(String projectName) {
+            Set<String> enums = new HashSet<>();
+            units.stream().filter(u -> u.kind() == UnitKind.ENUM).forEach(u -> enums.add(u.simpleName()));
+            List<Endpoint> boundEndpoints = endpoints.stream()
+                    .map(e -> new Endpoint(e.method(), e.path(), e.controller(), bindEnums(e.handler(), enums),
+                            e.responseType(), e.successStatus()))
+                    .toList();
+            List<CodeUnit> boundUnits = units.stream()
+                    .map(u -> u.layer() != Layer.CONTROLLER ? u : new CodeUnit(u.qualifiedName(), u.simpleName(),
+                            u.packageName(), u.kind(), u.layer(), u.javadoc(), u.fields(),
+                            u.methods().stream().map(m -> bindEnums(m, enums)).toList(),
+                            u.enumConstants(), u.dependencies(), u.sourceFile(), u.contentHash()))
+                    .toList();
+            return new ProjectModel(projectName, boundUnits, boundEndpoints, rules);
+        }
+
+        private MethodInfo bindEnums(MethodInfo method, Set<String> enums) {
+            List<ParameterInfo> parameters = new ArrayList<>();
+            boolean changed = false;
+            for (ParameterInfo p : method.parameters()) {
+                if (unresolvedHandlerParameters.contains(p) && !p.type().array() && enums.contains(p.type().simpleName())) {
+                    parameters.add(new ParameterInfo(p.name(), p.type(), ParamSource.QUERY, p.externalName(), false,
+                            p.constraints()));
+                    changed = true;
+                } else {
+                    parameters.add(p);
+                }
+            }
+            return changed ? new MethodInfo(method.name(), method.returnType(), parameters, method.javadoc(),
+                    method.annotations()) : method;
         }
 
         private static boolean isVisible(ModifiersTree modifiers, UnitKind kind) {
