@@ -81,6 +81,17 @@ class DescriptionEnricherTest {
     }
 
     @Test
+    void discardsRejectedAnswersSoTheNextRunRetriesThem() {
+        FakeLlm llm = new FakeLlm(r -> r.user().contains("HTTP endpoint") ? "not json" : validAnswer(r));
+
+        new DescriptionEnricher(llm, assembler, 100).enrich(model, List.of());
+
+        assertEquals(model.endpoints().size(), llm.discarded.size(), "every rejected endpoint answer is discarded");
+        assertTrue(llm.discarded.stream().allMatch(r -> r.user().contains("HTTP endpoint")),
+                "valid answers must stay cached");
+    }
+
+    @Test
     void keepsDeterministicFieldsTheModelLeftOut() {
         FakeLlm llm = new FakeLlm(r -> "{\"description\": \"Only a description.\"}");
 

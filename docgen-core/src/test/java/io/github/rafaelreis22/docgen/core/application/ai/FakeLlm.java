@@ -40,6 +40,14 @@ final class FakeLlm implements LlmPort {
         return Optional.ofNullable(cache.get(request.user())).map(text -> new LlmResponse(text, true));
     }
 
+    final List<LlmRequest> discarded = new ArrayList<>();
+
+    @Override
+    public void discard(LlmRequest request) {
+        discarded.add(request);
+        cache.remove(request.user());
+    }
+
     @Override
     public String modelId() {
         return "fake/model";

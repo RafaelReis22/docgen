@@ -91,6 +91,20 @@ class CachingLlmClientTest {
     }
 
     @Test
+    void discardedAnswersAreForgottenAndRefetched() {
+        CountingLlm delegate = new CountingLlm("m1");
+        CachingLlmClient cache = new CachingLlmClient(delegate, cacheFile());
+        cache.complete(request);
+
+        cache.discard(request);
+
+        assertTrue(cache.cached(request).isEmpty());
+        assertTrue(new CachingLlmClient(new CountingLlm("m1"), cacheFile()).cached(request).isEmpty(),
+                "the discard must be persisted, not only kept in memory");
+        assertEquals("answer-2", cache.complete(request).text());
+    }
+
+    @Test
     void ignoresACorruptCacheFile() throws IOException {
         Files.createDirectories(cacheFile().getParent());
         Files.writeString(cacheFile(), "{not json");
