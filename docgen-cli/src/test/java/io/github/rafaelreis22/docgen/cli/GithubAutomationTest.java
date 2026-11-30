@@ -81,7 +81,7 @@ class GithubAutomationTest {
     }
 
     @Test
-    void externalActionsArePinnedToAVersion() throws IOException {
+    void externalActionsArePinnedToAFullCommitSha() throws IOException {
         List<Map<String, Object>> steps = new ArrayList<>(actionSteps());
         steps.addAll(allWorkflowSteps(CI));
         steps.addAll(allWorkflowSteps(DEMO));
@@ -89,9 +89,19 @@ class GithubAutomationTest {
         for (Map<String, Object> step : steps) {
             Object uses = step.get("uses");
             if (uses != null && !uses.toString().startsWith("./")) {
-                assertTrue(uses.toString().matches("[\\w.-]+/[\\w./-]+@[\\w.-]+"), "unpinned action: " + uses);
+                // Tags can be moved by whoever controls the action's repository; a commit SHA cannot.
+                assertTrue(uses.toString().matches("[\\w.-]+/[\\w./-]+@[0-9a-f]{40}"), "not pinned to a SHA: " + uses);
             }
         }
+    }
+
+    @Test
+    void dependabotKeepsPinnedActionsAndMavenDependenciesUpToDate() throws IOException {
+        Map<String, Object> config = load(REPO.resolve(".github/dependabot.yml"));
+        List<Map<String, Object>> updates = (List<Map<String, Object>>) config.get("updates");
+
+        assertEquals(List.of("github-actions", "maven"),
+                updates.stream().map(u -> (String) u.get("package-ecosystem")).sorted().toList());
     }
 
     @Test
