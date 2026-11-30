@@ -113,6 +113,7 @@ public final class DescriptionEnricher {
         Optional<Map<String, String>> parsed = parser.parse(response.get().text(), fields);
         if (parsed.isEmpty()) {
             rejected++;
+            llm.discard(request);
         }
         return parsed;
     }

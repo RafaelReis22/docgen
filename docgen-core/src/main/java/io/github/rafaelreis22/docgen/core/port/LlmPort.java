@@ -18,6 +18,13 @@ public interface LlmPort {
         return Optional.empty();
     }
 
+    /**
+     * Forgets a stored answer the caller found unusable, so a later run asks the model again
+     * instead of reusing it forever. Default: nothing stored, nothing to forget.
+     */
+    default void discard(LlmRequest request) {
+    }
+
     /** Identifies provider + model; part of the cache key so switching models invalidates cached text. */
     String modelId();
 }

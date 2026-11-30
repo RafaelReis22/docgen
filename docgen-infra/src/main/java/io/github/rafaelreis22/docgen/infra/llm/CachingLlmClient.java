@@ -63,6 +63,13 @@ public final class CachingLlmClient implements LlmPort {
         return response;
     }
 
+    @Override
+    public void discard(LlmRequest request) {
+        if (entries.remove(key(request)) != null) {
+            persist();
+        }
+    }
+
     int size() {
         return entries.size();
     }
