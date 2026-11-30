@@ -105,6 +105,36 @@ class GithubAutomationTest {
     }
 
     @Test
+    void dependabotOpensOneGroupedPullRequestPerEcosystemWithoutMajorUpgrades() throws IOException {
+        List<Map<String, Object>> updates =
+                (List<Map<String, Object>>) load(REPO.resolve(".github/dependabot.yml")).get("updates");
+
+        for (Map<String, Object> update : updates) {
+            String ecosystem = (String) update.get("package-ecosystem");
+            Map<String, Object> groups = (Map<String, Object>) update.get("groups");
+            assertTrue(groups != null && groups.values().stream()
+                            .anyMatch(g -> List.of("*").equals(((Map<String, Object>) g).get("patterns"))),
+                    ecosystem + " updates must be grouped into a single PR");
+            List<Map<String, Object>> ignore = (List<Map<String, Object>>) update.get("ignore");
+            assertTrue(ignore != null && ignore.stream().anyMatch(i ->
+                            ((List<String>) i.get("update-types")).contains("version-update:semver-major")),
+                    ecosystem + ": major upgrades are reviewed deliberately, not proposed weekly");
+        }
+    }
+
+    @Test
+    void buildMeasuresCoverageAndCiPublishesIt() throws IOException {
+        String pom = Files.readString(REPO.resolve("pom.xml"));
+        assertTrue(pom.contains("<artifactId>jacoco-maven-plugin</artifactId>"));
+        assertTrue(pom.contains("<goal>prepare-agent</goal>") && pom.contains("<goal>report</goal>"));
+
+        assertTrue(allWorkflowSteps(CI).stream().anyMatch(s -> {
+            String run = String.valueOf(s.get("run"));
+            return run.contains("jacoco.csv") && run.contains("GITHUB_STEP_SUMMARY");
+        }), "CI must publish line coverage per module in the run summary");
+    }
+
+    @Test
     void ciIsReadOnlyAndRunsTheFullBuild() throws IOException {
         Map<String, Object> ci = load(CI);
 
