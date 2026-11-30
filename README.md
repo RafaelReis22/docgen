@@ -14,6 +14,8 @@ pull request with three deliverables:
 | **Technical Documentation** | Components by layer, public methods, business rules (documented + detected in code) |
 | **Architectural Overview** | Mermaid layer diagram, dependency arrows, request flow per endpoint |
 
+🇧🇷 **Guia passo a passo em português:** [docs/COMO-USAR.md](docs/COMO-USAR.md)
+
 The demo workflow runs DocGen on [`examples/sample-api`](examples/sample-api) and opens a pull request
 with the result.
 
